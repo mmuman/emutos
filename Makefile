@@ -61,6 +61,7 @@ help:
 	@echo "amigaflop $(EMUTOS_ADF), EmuTOS RAM as Amiga boot floppy"
 	@echo "amigaflopvampire $(EMUTOS_VAMPIRE_ADF), EmuTOS RAM as Amiga boot floppy optimized for Vampire V2"
 	@echo "lisaflop $(EMUTOS_DC42), EmuTOS RAM as Apple Lisa boot floppy"
+	@echo "macflop $(EMUTOS_MAC), EmuTOS RAM as Apple Mac68k boot floppy"
 	@echo "m548x-dbug $(SREC_M548X_DBUG), EmuTOS-RAM for dBUG on ColdFire Evaluation Boards"
 	@echo "m548x-bas  $(SREC_M548X_BAS), EmuTOS for BaS_gcc on ColdFire Evaluation Boards"
 	@echo "m548x-prg  emutos.prg, a RAM tos for ColdFire Evaluation Boards with BaS_gcc"
@@ -305,6 +306,7 @@ bios_src +=  memory.S processor.S vectors.S aciavecs.S bios.c xbios.c acsi.c \
              pmmu030.c 68040_pmmu.S \
              amiga.c amiga2.S spi_vamp.c \
              lisa.c lisa2.S \
+             mac68k.c mac68k2.S \
              delay.c delayasm.S sd.c memory2.c bootparams.c scsi.c nova.c \
              dsp.c dsp2.S \
              scsidriv.c
@@ -908,6 +910,35 @@ lisaboot.img: obj/lisaboot.o obj/lisautil.o obj/bootram.o
 	$(LD) $+ $(PCREL_LDFLAGS) -o $@
 
 obj/lisaboot.o: obj/ramtos.h
+
+#
+# macflop
+#
+
+TOCLEAN += emutos*.mac
+
+EMUTOS_MAC = emutos.mac
+MAC_DEFS =
+
+.PHONY: macflop
+NODEP += macflop
+macflop: UNIQUE = $(COUNTRY)
+macflop: OPTFLAGS = $(SMALL_OPTFLAGS)
+macflop: override DEF += -DTARGET_MAC_FLOPPY $(MAC_DEFS)
+macflop:
+	$(MAKE) CPUFLAGS='$(CPUFLAGS)' DEF='$(DEF)' OPTFLAGS='$(OPTFLAGS)' UNIQUE=$(UNIQUE) EMUTOS_MAC=$(EMUTOS_MAC) $(EMUTOS_MAC)
+	@MEMBOT=$(call SHELL_SYMADDR,__end_os_stram,emutos.map);\
+	echo "# RAM used: $$(($$MEMBOT)) bytes"
+	@printf "$(LOCALCONFINFO)"
+
+$(EMUTOS_MAC): macboot.img emutos.img mkrom
+	./mkrom mac-floppy macboot.img emutos.img $@
+
+#obj/macutil.o
+macboot.img: obj/macboot.o obj/bootram.o
+	$(LD) $+ $(PCREL_LDFLAGS) -o $@
+
+obj/macboot.o: obj/ramtos.h
 
 #
 # localisation support: create bios/ctables.h include/i18nconf.h

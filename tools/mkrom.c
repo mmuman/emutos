@@ -38,7 +38,8 @@ typedef enum
     CMD_AMIGA_KICKDISK,
     CMD_AMIGA_FLOPPY,
     CMD_LISA_BOOT_FLOPPY,
-    CMD_LISA_DATA_FLOPPY
+    CMD_LISA_DATA_FLOPPY,
+    CMD_MAC_FLOPPY
 } CMD_TYPE;
 
 /* Global variables */
@@ -1073,6 +1074,68 @@ static int cmd_lisa_data_floppy(FILE* infile, const char* infilename,
     return 1;
 }
 
+/* Mac boot floppy */
+static int cmd_mac_floppy(FILE* bootfile, const char* bootfilename,
+                          FILE* ramtosfile, const char* ramtosfilename,
+                          FILE* outfile, const char* outfilename)
+{
+    int ret; /* boolean return value: 0 == error, 1 == OK */
+    size_t bootblock_size = 1024;
+    size_t floppy_size = 800 * 1024;
+    size_t max_ramtos_size = floppy_size - bootblock_size;
+    size_t boot_size;
+    size_t ramtos_size;
+    size_t free_size;
+    uint32_t big_endian_long;
+    int err; /* Seek error */
+    size_t nwrite;
+
+    printf("# Padding %s and %s to Mac boot floppy into %s\n", bootfilename, ramtosfilename, outfilename);
+
+    /* Append and pad boot */
+    ret = append_and_pad(bootfile, bootfilename, outfile, outfilename, bootblock_size, &boot_size);
+    if (!ret)
+        return ret;
+
+    /* Append and pad ramtos */
+    ret = append_and_pad(ramtosfile, ramtosfilename, outfile, outfilename, max_ramtos_size, &ramtos_size);
+    if (!ret)
+        return ret;
+    free_size = max_ramtos_size - ramtos_size;
+
+    /* Seek to the ramtos size location (must match macboot.S ramtos_size) */
+
+    err = fseek(outfile, 0x8a, SEEK_SET);
+    if (err != 0)
+    {
+        fprintf(stderr, "%s: %s: %s\n", g_argv0, outfilename, strerror(errno));
+        return 0;
+    }
+
+    /* Write the ramtos size */
+    write_big_endian_long(&big_endian_long, ramtos_size);
+    nwrite = fwrite(&big_endian_long, 1, sizeof big_endian_long, outfile);
+    if (nwrite != sizeof big_endian_long)
+    {
+        fprintf(stderr, "%s: %s: %s\n", g_argv0, outfilename, strerror(errno));
+        return 0;
+    }
+
+    /* No checksum */
+
+    /* Seek to end of bootblock */
+    err = fseek(outfile, bootblock_size, SEEK_SET);
+    if (err != 0)
+    {
+        fprintf(stderr, "%s: %s: %s\n", g_argv0, outfilename, strerror(errno));
+        return 0;
+    }
+
+    printf("# %s done (%lu bytes free)\n", outfilename, (unsigned long)free_size);
+
+    return 1;
+}
+
 /* Main program */
 int main(int argc, char* argv[])
 {
@@ -1149,6 +1212,14 @@ int main(int argc, char* argv[])
         outfilename = argv[3];
         outmode = "w+b"; /* Computing the checksum requires read/write */
     }
+    else if (argc == 5 && !strcmp(argv[1], "mac-floppy"))
+    {
+        op = CMD_MAC_FLOPPY;
+        bootfilename = argv[2];
+        infilename = argv[3];
+        outfilename = argv[4];
+        outmode = "w+b"; /* Computing the checksum requires read/write */
+    }
     else
     {
         fprintf(stderr, "usage:\n");
@@ -1172,6 +1243,9 @@ int main(int argc, char* argv[])
         fprintf(stderr, "\n");
         fprintf(stderr, "  # Apple Lisa data floppy from Atari 400 KB floppy (1 side, 80 tracks, 10 sectors)\n");
         fprintf(stderr, "  %s lisa-data-floppy <source.st> <destination.dc42>\n", g_argv0);
+        fprintf(stderr, "\n");
+        fprintf(stderr, "  # Mac68k floppy\n");
+        fprintf(stderr, "  %s mac-floppy <bootfile.img> <source.img> <destination.mac>\n", g_argv0);
         fprintf(stderr, "\n");
         fprintf(stderr, "  # PAK/3 image\n");
         fprintf(stderr, "  %s pak3 <source.img> <destination.img>\n", g_argv0);
@@ -1237,6 +1311,10 @@ int main(int argc, char* argv[])
 
         case CMD_LISA_DATA_FLOPPY:
             ret = cmd_lisa_data_floppy(infile, infilename, outfile, outfilename);
+        break;
+
+        case CMD_MAC_FLOPPY:
+            ret = cmd_mac_floppy(bootfile, bootfilename, infile, infilename, outfile, outfilename);
         break;
 
         default:

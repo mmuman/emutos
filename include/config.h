@@ -624,6 +624,34 @@
 #endif
 
 /*
+ * Defaults for the Apple Macintosh floppy target
+ */
+#ifdef TARGET_MAC_FLOPPY
+# define MACHINE_MAC68K
+#endif
+
+/*
+ * Defaults for the Apple Macintosh machine
+ */
+#ifdef MACHINE_MAC68K
+# ifndef CONF_ATARI_HARDWARE
+#  define CONF_ATARI_HARDWARE 0
+# endif
+# ifndef CONF_WITH_ADVANCED_CPU
+#  define CONF_WITH_ADVANCED_CPU 1
+# endif
+# ifndef CONF_WITH_APOLLO_68080
+#  define CONF_WITH_APOLLO_68080 0
+# endif
+# ifndef CONF_WITH_CACHE_CONTROL
+#  define CONF_WITH_CACHE_CONTROL 0
+# endif
+# ifndef CONF_WITH_EJECT
+#  define CONF_WITH_EJECT 1
+# endif
+#endif
+
+/*
  * Defaults for the M548x machine
  */
 #ifdef MACHINE_M548X
