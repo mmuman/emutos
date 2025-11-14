@@ -776,6 +776,7 @@ obj/ramtos.h: emutos.img
 '/* Generated from emutos.map */\n'\
 '#define ADR_TEXT $(call MAKE_SYMADDR,__text,emutos.map)\n'\
 '#define ADR_ALTRAM_REGIONS $(call MAKE_SYMADDR,_altram_regions,emutos.map)\n'\
+'#define MAC68K_BOOT_ARGS  $(call MAKE_SYMADDR,_mac68k_boot_args,emutos.map)\n'\
 >$@
 
 #

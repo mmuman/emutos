@@ -42,6 +42,7 @@
 #include "nova.h"
 #include "biosext.h"
 #include "amiga.h"
+#include "mac68k.h"
 
 #if CONF_WITH_ADVANCED_CPU
 UBYTE is_bus32; /* 1 if address bus is 32-bit, 0 if it is 24-bit */
@@ -832,6 +833,8 @@ const char * machine_name(void)
     return amiga_machine_name();
 #elif defined(MACHINE_LISA)
     return "Apple Lisa";
+#elif defined(MACHINE_MAC68K)
+    return mac68k_machine_name();
 #elif defined(MACHINE_M548X)
     return m548x_machine_name();
 #else

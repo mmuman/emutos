@@ -1113,7 +1113,7 @@ static int cmd_mac_floppy(FILE* bootfile, const char* bootfilename,
     }
 
     /* Write the ramtos size */
-    write_big_endian_long(&big_endian_long, ramtos_size);
+    write_big_endian_long(&big_endian_long, (ramtos_size + 511) & ~511);
     nwrite = fwrite(&big_endian_long, 1, sizeof big_endian_long, outfile);
     if (nwrite != sizeof big_endian_long)
     {

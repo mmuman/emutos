@@ -29,4 +29,11 @@ const ALTRAM_REGION altram_regions[MAX_ALTRAM_REGIONS] = { { NULL, 0 } };
 
 #endif /* MACHINE_AMIGA */
 
+#ifdef MACHINE_MAC68K
+
+const MAC68K_BOOT_ARGS mac68k_boot_args = { 0 };
+
+#endif /* MACHINE_MAC68K */
+
+
 #endif /* EMUTOS_LIVES_IN_RAM */
